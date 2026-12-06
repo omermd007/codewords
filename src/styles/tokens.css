@@ -1,0 +1,45 @@
+:root {
+  --font-display: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  --font-sans: 'Nunito', ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+
+  /* Ink & surfaces */
+  --ink: #17171c;
+  --ink-soft: #4a4d57;
+  --ink-muted: #7b7f8a;
+  --paper: #ffffff;
+  --paper-2: #eef3f8;
+  --panel: rgba(255, 255, 255, 0.96);
+  --panel-border: #ffffff;
+
+  /* Team colors */
+  --blue: #1f7ad0;
+  --blue-bright: #5cc2ff;
+  --blue-deep: #0c4580;
+  --blue-ink: #0b3a6b;
+  --red: #dd4430;
+  --red-bright: #ff7f61;
+  --red-deep: #8f1f14;
+  --red-ink: #6e150d;
+
+  /* Cards */
+  --card-1: #f9e4c8;
+  --card-2: #efcda5;
+  --card-edge: #cf9f6d;
+  --card-ledge: #a97a4c;
+  --card-line: rgba(150, 100, 55, 0.45);
+  --card-label: #fffdf8;
+
+  /* Accents */
+  --gold: #ffd23f;
+  --gold-deep: #c99200;
+  --gold-ink: #4a3200;
+  --success: #3ccf7e;
+  --danger: #ff5a5a;
+
+  --shadow-pop: 0 4px 0 rgba(0, 0, 0, 0.22), 0 10px 22px rgba(0, 0, 0, 0.28);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.22);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+}
