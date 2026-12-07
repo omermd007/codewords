@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { Compass, Flame, Minus, Skull } from 'lucide-react';
 import type { CardColor, Player } from '../engine/types';
 import { getCardArt, getInitials } from './art';
@@ -15,9 +15,12 @@ interface WordCardProps {
   isPending: boolean;
   canInteract: boolean;
   onSelect: (index: number) => void;
+  onLongPress?: (word: string) => void;
 }
 
 const FLIP_MS = 1900;
+const LONG_PRESS_MS = 420;
+const MOVE_CANCEL_PX = 10;
 
 function splitBalanced(word: string): string[] {
   const tokens = word.split(' ');
@@ -76,10 +79,75 @@ export function WordCard({
   isPending,
   canInteract,
   onSelect,
+  onLongPress,
 }: WordCardProps) {
   const isRevealed = revealedColor !== null;
+  const isInteractive = canInteract && !isRevealed;
   const prevRevealed = useRef<CardColor | null>(revealedColor);
   const [flipping, setFlipping] = useState(false);
+
+  const pressTimerRef = useRef<number | null>(null);
+  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressFiredRef = useRef(false);
+
+  const clearPressTimer = () => {
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+    pressOriginRef.current = null;
+  };
+
+  useEffect(() => () => clearPressTimer(), []);
+
+  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!onLongPress) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    clearPressTimer();
+    longPressFiredRef.current = false;
+    pressOriginRef.current = { x: event.clientX, y: event.clientY };
+    pressTimerRef.current = window.setTimeout(() => {
+      pressTimerRef.current = null;
+      longPressFiredRef.current = true;
+      try {
+        navigator.vibrate?.(15);
+      } catch {
+        // Ignore haptics unsupported
+      }
+      onLongPress(word);
+    }, LONG_PRESS_MS);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const origin = pressOriginRef.current;
+    if (!origin || pressTimerRef.current === null) return;
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    if (dx * dx + dy * dy > MOVE_CANCEL_PX * MOVE_CANCEL_PX) {
+      clearPressTimer();
+    }
+  };
+
+  const handlePointerEnd = () => {
+    clearPressTimer();
+  };
+
+  const handleContextMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!onLongPress) return;
+    event.preventDefault();
+    clearPressTimer();
+    longPressFiredRef.current = true;
+    onLongPress(word);
+  };
+
+  const handleClick = () => {
+    if (longPressFiredRef.current) {
+      longPressFiredRef.current = false;
+      return;
+    }
+    if (!isInteractive) return;
+    onSelect(index);
+  };
 
   // Only animate cards that flip while the player is watching (not on initial load).
   useEffect(() => {
@@ -117,9 +185,16 @@ export function WordCard({
       data-pending={isPending}
       data-key={visibleKey ?? undefined}
       data-multi={isMulti}
+      data-interactive={isInteractive}
       data-sfx="none"
-      disabled={!canInteract || isRevealed}
-      onClick={() => onSelect(index)}
+      aria-disabled={!isInteractive}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onPointerLeave={handlePointerEnd}
+      onContextMenu={handleContextMenu}
+      onClick={handleClick}
       aria-label={ariaLabel}
       aria-pressed={isSelected}
     >

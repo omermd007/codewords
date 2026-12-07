@@ -9,6 +9,7 @@ import {
   Maximize2,
   Menu,
   Minus,
+  Pencil,
   Plus,
   QrCode,
   RefreshCw,
@@ -32,7 +33,16 @@ import { computeRecap, getSeriesWinner } from '../engine/extras';
 import { getPackName } from '../engine/words';
 import { ReactionBar, ReactionLayer } from './Reactions';
 import { getSpymasterArt } from './art';
+import { CardLookupPopover } from './CardLookupPopover';
+import { ClueDropdown } from './ClueDropdown';
 import { ClueHistoryContent } from './ClueHistoryDrawer';
+import {
+  BoardSketchCanvas,
+  NOTEPAD_COLORS,
+  NotepadNotesPane,
+  NotepadToolbar,
+  type SketchStroke,
+} from './OperativeNotepad';
 import { TeamPanel } from './TeamPanel';
 import { WordCard } from './WordCard';
 
@@ -118,6 +128,14 @@ export function GameBoardView({
   const [selectedCard, setSelectedCard] = useState<number | null>(null);
   const [peekShield, setPeekShield] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cluesOpen, setCluesOpen] = useState(false);
+  const [lookupWord, setLookupWord] = useState<string | null>(null);
+  const [notepadOpen, setNotepadOpen] = useState(false);
+  const [sketchStrokes, setSketchStrokes] = useState<SketchStroke[]>([]);
+  const [redoStrokes, setRedoStrokes] = useState<SketchStroke[]>([]);
+  const [sketchColor, setSketchColor] = useState<string>(NOTEPAD_COLORS[1].hex);
+  const [sketchEraser, setSketchEraser] = useState(false);
+  const [notepadNotes, setNotepadNotes] = useState('');
   const [announce, setAnnounce] = useState<Announcement | null>(null);
   const [showVictory, setShowVictory] = useState(false);
   const [shake, setShake] = useState(false);
@@ -205,6 +223,12 @@ export function GameBoardView({
     if (prevBoardRef.current !== meta.boardVersion) {
       prevBoardRef.current = meta.boardVersion;
       prevRevealedRef.current = revealed;
+      // Clear local operative sketchpad & notes when a fresh board is dealt.
+      setSketchStrokes([]);
+      setRedoStrokes([]);
+      setNotepadNotes('');
+      setNotepadOpen(false);
+      setLookupWord(null);
       play('deal');
       return undefined;
     }
@@ -431,9 +455,13 @@ export function GameBoardView({
   } else if (meta.phase === 'guess' && activeClue && !isFinished) {
     const total = meta.guessesRemaining === UNLIMITED_GUESSES ? 0 : activeClue.count + 1;
     const used = meta.guessesMadeThisTurn;
+    const clueLen =
+      activeClue.word.length >= 15 ? 'xlong' : activeClue.word.length >= 10 ? 'long' : 'normal';
     bubble = (
       <>
-        <span className="clue-word">{activeClue.word}</span>
+        <span className="clue-word" data-len={clueLen} title={activeClue.word}>
+          {activeClue.word}
+        </span>
         <span className="clue-num" data-team={activeClue.team}>
           {formatClueCount(activeClue.count)}
         </span>
@@ -466,8 +494,39 @@ export function GameBoardView({
     bubble = <span className="clue-status">Mission complete — full keycard revealed</span>;
   }
 
+  const canUseNotepad = !isSpymaster && !isFinished;
+  const hasNotepadMarks = sketchStrokes.length > 0 || notepadNotes.trim().length > 0;
+
+  const handleAddStroke = (stroke: SketchStroke) => {
+    setSketchStrokes((prev) => [...prev, stroke]);
+    setRedoStrokes([]);
+  };
+
+  const handleUndoStroke = () => {
+    setSketchStrokes((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1]!;
+      setRedoStrokes((r) => [...r, last]);
+      return prev.slice(0, -1);
+    });
+  };
+
+  const handleRedoStroke = () => {
+    setRedoStrokes((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1]!;
+      setSketchStrokes((s) => [...s, last]);
+      return prev.slice(0, -1);
+    });
+  };
+
+  const handleClearStrokes = () => {
+    setSketchStrokes([]);
+    setRedoStrokes([]);
+  };
+
   return (
-    <div className="gs" data-turn={tone} data-shake={shake}>
+    <div className="gs" data-turn={tone} data-shake={shake} data-notepad={canUseNotepad && notepadOpen}>
       {/* Decorative corner Spymaster figures */}
       <div className="gs-figure" data-side="left" data-active={tone === 'blue'} aria-hidden="true">
         <img src={getSpymasterArt('blue')} alt="" draggable={false} />
@@ -500,6 +559,12 @@ export function GameBoardView({
             <b data-team="red">{publicState.series.redWins}</b>
             <small>{publicState.series.length === 0 ? '∞' : `BO${publicState.series.length}`}</small>
           </span>
+          <ClueDropdown
+            clues={publicState.clues}
+            open={cluesOpen}
+            onToggle={() => setCluesOpen((o) => !o)}
+            onClose={() => setCluesOpen(false)}
+          />
         </div>
 
         <div className="gs-banner">
@@ -534,6 +599,20 @@ export function GameBoardView({
             title={peekShield ? 'Show keycard' : 'Peek shield'}
           >
             {peekShield ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+          </button>
+        )}
+        {canUseNotepad && (
+          <button
+            type="button"
+            className="round-btn notepad-rail-btn"
+            data-variant={notepadOpen ? 'gold' : 'light'}
+            data-has-marks={hasNotepadMarks}
+            onClick={() => setNotepadOpen((o) => !o)}
+            aria-pressed={notepadOpen}
+            aria-label={notepadOpen ? 'Close operative notepad' : 'Open operative notepad to mark clues'}
+            title={notepadOpen ? 'Done drawing' : 'Operative notepad & board marker'}
+          >
+            <Pencil aria-hidden="true" />
           </button>
         )}
         {!isFinished && (
@@ -626,12 +705,23 @@ export function GameBoardView({
                   isSelected={effectiveSelected === index}
                   showTapAgain={effectiveSelected === index && canGuess && !pendingGuess}
                   isPending={pendingGuess?.cardIndex === index}
-                  canInteract={canGuess && !pendingGuess}
+                  canInteract={canGuess && !pendingGuess && !notepadOpen}
                   onSelect={handleCardSelect}
+                  onLongPress={notepadOpen ? undefined : (w) => setLookupWord(w)}
                 />
               );
             })}
           </section>
+
+          {canUseNotepad && (notepadOpen || sketchStrokes.length > 0) && (
+            <BoardSketchCanvas
+              active={notepadOpen}
+              strokes={sketchStrokes}
+              color={sketchColor}
+              eraser={sketchEraser}
+              onAddStroke={handleAddStroke}
+            />
+          )}
         </div>
 
         <TeamPanel
@@ -684,8 +774,37 @@ export function GameBoardView({
             </div>
           )}
         </div>
-        <div className="gs-bottom-side" />
       </footer>
+
+      {canUseNotepad && notepadOpen && (
+        <>
+          <NotepadToolbar
+            color={sketchColor}
+            eraser={sketchEraser}
+            canUndo={sketchStrokes.length > 0}
+            canRedo={redoStrokes.length > 0}
+            hasStrokes={sketchStrokes.length > 0}
+            onSelectColor={(hex) => {
+              setSketchColor(hex);
+              setSketchEraser(false);
+            }}
+            onSelectEraser={() => setSketchEraser(true)}
+            onUndo={handleUndoStroke}
+            onRedo={handleRedoStroke}
+            onClear={handleClearStrokes}
+            onClose={() => setNotepadOpen(false)}
+          />
+          <NotepadNotesPane notes={notepadNotes} onChange={setNotepadNotes} />
+        </>
+      )}
+
+      {lookupWord && (
+        <CardLookupPopover
+          word={lookupWord}
+          packIds={meta.packIds}
+          onClose={() => setLookupWord(null)}
+        />
+      )}
 
       <ReactionLayer reactions={publicState.reactions} players={players} />
 

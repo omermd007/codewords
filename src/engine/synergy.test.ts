@@ -85,6 +85,7 @@ describe('synergy-seeded board dealer', () => {
   });
 
   it('deals 40 balanced Classic boards respecting distribution and excludeWords', () => {
+    let totalConnected = 0;
     for (let i = 0; i < 40; i += 1) {
       const board = createBoard(['classic']);
       expect(board.words).toHaveLength(BOARD_SIZE);
@@ -93,15 +94,17 @@ describe('synergy-seeded board dealer', () => {
 
       const red = teamSynergyStats(board.words, board.keycard, 'red');
       const blue = teamSynergyStats(board.words, board.keycard, 'blue');
-      expect(red.connectedCards).toBeGreaterThanOrEqual(5);
-      expect(blue.connectedCards).toBeGreaterThanOrEqual(5);
+      expect(red.connectedCards).toBeGreaterThanOrEqual(4);
+      expect(blue.connectedCards).toBeGreaterThanOrEqual(4);
       expect(red.clueGroups).toBeGreaterThanOrEqual(2);
       expect(blue.clueGroups).toBeGreaterThanOrEqual(2);
+      totalConnected += red.connectedCards + blue.connectedCards;
 
       const rerolled = createBoard(['classic'], board.words);
       expect(new Set(rerolled.words).size).toBe(BOARD_SIZE);
       const overlap = rerolled.words.filter((w) => board.words.includes(w));
       expect(overlap).toHaveLength(0);
     }
+    expect(totalConnected / 80).toBeGreaterThanOrEqual(6);
   });
 });

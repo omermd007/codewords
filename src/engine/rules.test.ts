@@ -174,7 +174,7 @@ describe('turn loop, guesses, and win conditions', () => {
     const { publicState } = makePlayingRoom();
     const sm = publicState.players['r_sm']!;
 
-    const r1 = applyClue(publicState, 'VOYAGE', 2, sm, 2000);
+    const r1 = applyClue(publicState, 'ZEPHYRCLUE', 2, sm, 2000);
     expect(r1.ok).toBe(true);
     if (r1.ok) {
       expect(r1.value.nextMeta.phase).toBe('guess');
@@ -199,7 +199,7 @@ describe('turn loop, guesses, and win conditions', () => {
     const sm = publicState.players['r_sm']!;
     const op = publicState.players['r_op']!;
 
-    const clueRes = applyClue(publicState, 'SIGNAL', 1, sm, 2000);
+    const clueRes = applyClue(publicState, 'QUARTZCLUE', 1, sm, 2000);
     expect(clueRes.ok).toBe(true);
     if (!clueRes.ok) return;
 
