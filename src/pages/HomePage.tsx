@@ -33,7 +33,8 @@ export function HomePage({
   const [name, setName] = useState(defaultName);
   const [joinCode, setJoinCode] = useState('');
   const [selectedPacks, setSelectedPacks] = useState<PackId[]>(['pop_culture']);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'create' | 'join' | null>(null);
+  const busy = busyAction !== null;
   const [error, setError] = useState<string | null>(null);
   const [muted, toggleMuted] = useSfxMuted();
 
@@ -54,13 +55,13 @@ export function HomePage({
       return;
     }
     setError(null);
-    setBusy(true);
+    setBusyAction('create');
     try {
       await onCreateRoom(check.value, selectedPacks);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create room.');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -77,13 +78,13 @@ export function HomePage({
       return;
     }
     setError(null);
-    setBusy(true);
+    setBusyAction('join');
     try {
       await onJoinRoom(codeCheck.value, nameCheck.value);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to join room.');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -204,7 +205,7 @@ export function HomePage({
 
               <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
                 <PlusCircle size={18} aria-hidden="true" />
-                {busy ? 'Creating…' : 'CREATE ROOM'}
+                {busyAction === 'create' ? 'Creating…' : 'CREATE ROOM'}
               </button>
             </form>
           </section>
@@ -229,15 +230,21 @@ export function HomePage({
                 maxLength={6}
                 autoCapitalize="characters"
                 autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 onChange={(e) => {
-                  setJoinCode(e.target.value.toUpperCase());
+                  const cleaned = e.target.value
+                    .replace(/[^A-Za-z0-9]/g, '')
+                    .toUpperCase()
+                    .slice(0, 6);
+                  setJoinCode(cleaned);
                   if (error) setError(null);
                 }}
               />
 
               <button type="submit" className="btn btn-blue btn-lg" disabled={busy}>
                 <KeyRound size={18} aria-hidden="true" />
-                {busy ? 'Joining…' : 'JOIN ROOM'}
+                {busyAction === 'join' ? 'Joining…' : 'JOIN ROOM'}
               </button>
             </form>
           </section>

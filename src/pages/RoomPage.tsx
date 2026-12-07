@@ -36,6 +36,7 @@ export function RoomPage({
   const [snapshot, setSnapshot] = useState<RoomSnapshot>({ publicState: null, secretState: null });
   const [loading, setLoading] = useState(true);
   const [roomError, setRoomError] = useState<string | null>(null);
+  const [connectAttempt, setConnectAttempt] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -60,39 +61,60 @@ export function RoomPage({
 
   useEffect(() => {
     let active = true;
+    let settled = false;
     let unsub: (() => void) | null = null;
+
+    setLoading(true);
+    setRoomError(null);
+
+    const connectTimer = window.setTimeout(() => {
+      if (!active || settled) return;
+      settled = true;
+      unsub?.();
+      setRoomError(
+        'Timed out connecting to room. Check your internet, disable any VPN/ad-blocker, or open this link in Chrome.',
+      );
+      setLoading(false);
+    }, 14000);
 
     void transport
       .ensureAuth()
       .then((user) => {
-        if (!active) return;
+        if (!active || settled) return;
         setUid(user.uid);
         unsub = transport.subscribeRoom(
           code,
           user.uid,
           (nextSnap) => {
             if (!active) return;
+            settled = true;
+            window.clearTimeout(connectTimer);
             setSnapshot(nextSnap);
             setLoading(false);
           },
           (errMsg) => {
             if (!active) return;
+            settled = true;
+            window.clearTimeout(connectTimer);
             setRoomError(errMsg);
             setLoading(false);
           },
         );
       })
       .catch((err: unknown) => {
-        if (!active) return;
+        if (!active || settled) return;
+        settled = true;
+        window.clearTimeout(connectTimer);
         setRoomError(err instanceof Error ? err.message : 'Unable to connect to room.');
         setLoading(false);
       });
 
     return () => {
       active = false;
+      window.clearTimeout(connectTimer);
       unsub?.();
     };
-  }, [code, transport]);
+  }, [code, connectAttempt, transport]);
 
   const publicState = snapshot.publicState;
   const secretState = snapshot.secretState;
@@ -200,7 +222,8 @@ export function RoomPage({
     try {
       onSaveName(check.value);
       if (joinAvatar) onSaveAvatar(joinAvatar);
-      await transport.joinRoom(code, check.value, joinAvatar);
+      const { uid: joinedUid } = await transport.joinRoom(code, check.value, joinAvatar);
+      setUid(joinedUid);
     } catch (err) {
       setJoinError(err instanceof Error ? err.message : 'Could not join room.');
     } finally {
@@ -248,9 +271,16 @@ export function RoomPage({
       'Connection Issue',
       <>
         <div className="error-banner">{roomError}</div>
-        <div>
-          <button type="button" className="btn btn-primary" onClick={onExitHome}>
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={onExitHome}>
             Return Home
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setConnectAttempt((n) => n + 1)}
+          >
+            Try Again
           </button>
         </div>
       </>,

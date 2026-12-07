@@ -1,8 +1,21 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  inMemoryPersistence,
+  setPersistence,
+  signInAnonymously,
+  type Auth,
+} from 'firebase/auth';
+import {
+  forceWebSockets,
   get,
   getDatabase,
+  goOffline,
+  goOnline,
   onDisconnect,
   onValue,
   ref,
@@ -109,11 +122,32 @@ function normalizeSecretState(raw: unknown): RoomSecretState | null {
   };
 }
 
+const AUTH_READY_TIMEOUT_MS = 3500;
+const NETWORK_TIMEOUT_MS = 12000;
+const CONNECTION_TIMEOUT_MSG =
+  'Connection timed out. Check your internet, disable any VPN/ad-blocker, or open this link directly in Chrome, then try again.';
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(message));
+    }, ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+  });
+}
+
 export class FirebaseRoomTransport implements RoomTransport {
   readonly mode = 'firebase' as const;
   private app: FirebaseApp | null = null;
   private auth: Auth | null = null;
   private db: Database | null = null;
+  private authInFlight: Promise<AuthUser> | null = null;
+  private lifecycleBound = false;
 
   private ensureInit(): { auth: Auth; db: Database } {
     if (this.auth && this.db) {
@@ -124,9 +158,75 @@ export class FirebaseRoomTransport implements RoomTransport {
       throw new Error('Firebase configuration is missing. Check your environment variables.');
     }
     this.app = getApps().length > 0 ? getApp() : initializeApp(options);
-    this.auth = getAuth(this.app);
+
+    // Prefer IndexedDB -> localStorage -> sessionStorage -> inMemory so Android
+    // in-app WebViews or restricted private tabs never wedge auth persistence.
+    try {
+      this.auth = initializeAuth(this.app, {
+        persistence: [
+          indexedDBLocalPersistence,
+          browserLocalPersistence,
+          browserSessionPersistence,
+          inMemoryPersistence,
+        ],
+      });
+    } catch {
+      this.auth = getAuth(this.app);
+    }
+
+    // Always use WSS instead of legacy JSONP/iframe BrowserPollConnection, which
+    // triggers on Android in-app browsers (in-memory storage) or transient mobile
+    // drops and gets silently blocked by our strict script-src 'self' CSP.
+    try {
+      forceWebSockets();
+    } catch {
+      // Safe to ignore if transport was already initialized
+    }
+
     this.db = getDatabase(this.app);
+    this.bindMobileLifecycle(this.db);
     return { auth: this.auth, db: this.db };
+  }
+
+  private bindMobileLifecycle(db: Database): void {
+    if (this.lifecycleBound || typeof window === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+    this.lifecycleBound = true;
+    const nudgeOnline = () => {
+      if (document.visibilityState === 'visible') {
+        try {
+          goOnline(db);
+        } catch {
+          // Ignore transient reconnect errors
+        }
+      }
+    };
+    window.addEventListener('online', nudgeOnline);
+    document.addEventListener('visibilitychange', nudgeOnline);
+  }
+
+  private async runDbOp<T>(db: Database, op: () => Promise<T>): Promise<T> {
+    try {
+      goOnline(db);
+    } catch {
+      // Ignore
+    }
+    try {
+      return await withTimeout(op(), NETWORK_TIMEOUT_MS, CONNECTION_TIMEOUT_MSG);
+    } catch (err) {
+      if (err instanceof Error && err.message === CONNECTION_TIMEOUT_MSG) {
+        // Cycle the RTDB socket so the user's retry starts cleanly instead of
+        // waiting on a half-open mobile WebSocket.
+        try {
+          goOffline(db);
+          goOnline(db);
+        } catch {
+          // Ignore
+        }
+      }
+      throw err;
+    }
   }
 
   async ensureAuth(): Promise<AuthUser> {
@@ -134,8 +234,61 @@ export class FirebaseRoomTransport implements RoomTransport {
     if (auth.currentUser) {
       return { uid: auth.currentUser.uid };
     }
-    const cred = await signInAnonymously(auth);
-    return { uid: cred.user.uid };
+    if (this.authInFlight) {
+      return this.authInFlight;
+    }
+
+    const flow = (async (): Promise<AuthUser> => {
+      // Wait briefly for persisted anonymous session before minting a new UID,
+      // but never let a wedged mobile IndexedDB hang indefinitely.
+      if (typeof auth.authStateReady === 'function') {
+        try {
+          await withTimeout(auth.authStateReady(), AUTH_READY_TIMEOUT_MS, 'auth_ready_timeout');
+        } catch {
+          // Fall through to sign-in / in-memory fallback
+        }
+      }
+      if (auth.currentUser) {
+        return { uid: auth.currentUser.uid };
+      }
+
+      try {
+        const cred = await withTimeout(
+          signInAnonymously(auth),
+          NETWORK_TIMEOUT_MS,
+          CONNECTION_TIMEOUT_MSG,
+        );
+        return { uid: cred.user.uid };
+      } catch (firstErr) {
+        // On some Android WebViews, IndexedDB persistence stalls or throws
+        // storage errors. Fall back to in-memory persistence and retry once.
+        const msg = firstErr instanceof Error ? firstErr.message : '';
+        const shouldFallbackMemory =
+          msg === CONNECTION_TIMEOUT_MSG ||
+          msg.includes('storage') ||
+          msg.includes('indexedDB') ||
+          msg.includes('web-storage-unsupported');
+        if (!shouldFallbackMemory) {
+          throw firstErr;
+        }
+        try {
+          await setPersistence(auth, inMemoryPersistence);
+          const cred = await withTimeout(
+            signInAnonymously(auth),
+            NETWORK_TIMEOUT_MS,
+            CONNECTION_TIMEOUT_MSG,
+          );
+          return { uid: cred.user.uid };
+        } catch {
+          throw firstErr;
+        }
+      }
+    })();
+
+    this.authInFlight = flow.finally(() => {
+      this.authInFlight = null;
+    });
+    return this.authInFlight;
   }
 
   async createRoom(
@@ -154,7 +307,7 @@ export class FirebaseRoomTransport implements RoomTransport {
     let code = '';
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const candidate = generateRoomCode();
-      const snap = await get(ref(db, `rooms/${candidate}/public/meta`));
+      const snap = await this.runDbOp(db, () => get(ref(db, `rooms/${candidate}/public/meta`)));
       if (!snap.exists()) {
         code = candidate;
         break;
@@ -208,11 +361,15 @@ export class FirebaseRoomTransport implements RoomTransport {
     };
 
     // Multi-path write so each child is checked by its own security rule.
-    await update(ref(db, `rooms/${code}/public`), {
-      meta: initialPublic.meta,
-      [`players/${uid}`]: hostPlayer,
-    });
-    await update(ref(db, `rooms/${code}/public`), { series: initialPublic.series });
+    await this.runDbOp(db, () =>
+      update(ref(db, `rooms/${code}/public`), {
+        meta: initialPublic.meta,
+        [`players/${uid}`]: hostPlayer,
+      }),
+    );
+    await this.runDbOp(db, () =>
+      update(ref(db, `rooms/${code}/public`), { series: initialPublic.series }),
+    );
     return { code, uid };
   }
 
@@ -230,7 +387,7 @@ export class FirebaseRoomTransport implements RoomTransport {
     const { db } = this.ensureInit();
     const code = codeRes.value;
 
-    const pubSnap = await get(ref(db, `rooms/${code}/public`));
+    const pubSnap = await this.runDbOp(db, () => get(ref(db, `rooms/${code}/public`)));
     const publicState = normalizePublicState(pubSnap.val());
     if (!publicState) {
       throw new Error('Room not found. Double-check the 6-character room code.');
@@ -238,11 +395,13 @@ export class FirebaseRoomTransport implements RoomTransport {
 
     const existing = publicState.players[uid];
     if (existing) {
-      await update(ref(db, `rooms/${code}/public/players/${uid}`), {
-        name: nameRes.value,
-        online: true,
-        avatar: sanitizeAvatar(avatar) ?? existing.avatar ?? null,
-      });
+      await this.runDbOp(db, () =>
+        update(ref(db, `rooms/${code}/public/players/${uid}`), {
+          name: nameRes.value,
+          online: true,
+          avatar: sanitizeAvatar(avatar) ?? existing.avatar ?? null,
+        }),
+      );
       return { uid };
     }
 
@@ -270,7 +429,7 @@ export class FirebaseRoomTransport implements RoomTransport {
       avatar: sanitizeAvatar(avatar),
     };
 
-    await set(ref(db, `rooms/${code}/public/players/${uid}`), newPlayer);
+    await this.runDbOp(db, () => set(ref(db, `rooms/${code}/public/players/${uid}`), newPlayer));
     return { uid };
   }
 
