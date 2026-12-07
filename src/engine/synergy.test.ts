@@ -107,4 +107,44 @@ describe('synergy-seeded board dealer', () => {
     }
     expect(totalConnected / 80).toBeGreaterThanOrEqual(6);
   });
+
+  it('splits mixed Movies & TV + Classic boards evenly (~12-13 each) and contains no chopped titles', () => {
+    const banned = [
+      'CATCH ME',
+      'DEVIL WEARS',
+      'ZINDAGI',
+      'HOW I MET',
+      'BIG BANG',
+      'SAVING RYAN',
+      'WOLF OF WALL ST',
+      'BOHEMIAN',
+      'SLUMDOG',
+    ];
+    for (const bad of banned) {
+      expect(MOVIES_TV_WORDS).not.toContain(bad);
+    }
+
+    const movieSet = new Set(MOVIES_TV_WORDS);
+    const classicSet = new Set(WORD_PACKS.classic.words);
+
+    for (let i = 0; i < 40; i += 1) {
+      const board = createBoard(['pop_culture', 'classic']);
+      expect(board.words).toHaveLength(BOARD_SIZE);
+      expect(new Set(board.words).size).toBe(BOARD_SIZE);
+
+      let movieOnly = 0;
+      let classicOnly = 0;
+      for (const w of board.words) {
+        const inM = movieSet.has(w);
+        const inC = classicSet.has(w);
+        if (inM && !inC) movieOnly += 1;
+        else if (inC && !inM) classicOnly += 1;
+      }
+      // Every deal must stay evenly split (11..14 of each when accounting for rare shared nouns like ALIEN/TITAN)
+      expect(movieOnly).toBeGreaterThanOrEqual(10);
+      expect(movieOnly).toBeLessThanOrEqual(14);
+      expect(classicOnly).toBeGreaterThanOrEqual(10);
+      expect(classicOnly).toBeLessThanOrEqual(14);
+    }
+  });
 });

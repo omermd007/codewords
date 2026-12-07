@@ -139,7 +139,6 @@ export function GameBoardView({
   const [announce, setAnnounce] = useState<Announcement | null>(null);
   const [showVictory, setShowVictory] = useState(false);
   const [shake, setShake] = useState(false);
-  const [rotateDismissed, setRotateDismissed] = useState(false);
   const [muted, toggleMuted] = useSfxMuted();
 
   const { meta, words, revealed, votes, pendingGuess, rerollRequest, players, scores } = publicState;
@@ -155,6 +154,28 @@ export function GameBoardView({
     canGuess && selectedCard !== null && !revealed[String(selectedCard)] ? selectedCard : null;
   const clueCount = COUNT_SEQUENCE[countIdx] ?? 1;
   const tone: Team = isFinished && meta.winner ? meta.winner : meta.currentTurn;
+
+  // Automatically lock screen to landscape when a match starts (supported on Android PWAs & fullscreen browsers)
+  useEffect(() => {
+    const orientation =
+      typeof screen !== 'undefined'
+        ? (screen.orientation as ScreenOrientation & {
+            lock?: (o: 'landscape') => Promise<void>;
+            unlock?: () => void;
+          })
+        : null;
+    if (!orientation?.lock) return undefined;
+    void orientation.lock('landscape').catch(() => {
+      // iOS Safari and non-fullscreen desktop browsers require manual rotation; handled by the portrait gate.
+    });
+    return () => {
+      try {
+        orientation.unlock?.();
+      } catch {
+        // Ignore unlock errors on unsupported browsers
+      }
+    };
+  }, []);
 
   // Turn-change announcement ribbon
   const turnKey = `${meta.boardVersion}:${meta.turnNumber}:${meta.currentTurn}`;
@@ -744,6 +765,7 @@ export function GameBoardView({
           <div
             className="clue-bubble"
             data-tail={TEAM_SIDE[turnTeam]}
+            data-form={canGiveClue}
             key={`${turnKey}:${meta.phase}:${pendingGuess ? 'p' : 'n'}`}
           >
             {bubble}
@@ -948,14 +970,21 @@ export function GameBoardView({
         </div>
       )}
 
-      {/* Portrait hint */}
-      <div className="rotate-hint" data-dismissed={rotateDismissed} role="dialog" aria-label="Rotate your phone">
+      {/* Strict landscape lock overlay when held in portrait */}
+      <div className="rotate-hint" role="dialog" aria-modal="true" aria-label="Rotate your phone to landscape">
         <div className="rotate-phone" aria-hidden="true" />
-        <h2>Turn Your Phone Sideways</h2>
-        <p>CODEWORD plays best in landscape — the full board in the middle with both teams on the sides.</p>
-        <button type="button" className="btn btn-sm" onClick={() => setRotateDismissed(true)}>
-          Play in portrait anyway
-        </button>
+        <h2>Rotate to Landscape</h2>
+        <p>CODEWORD is locked to landscape mode during a match so all 25 cards and both teams stay clear.</p>
+        {supportsFullscreen() && (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => void enterLandscapeFullscreen()}
+          >
+            <Maximize2 size={15} aria-hidden="true" />
+            Lock Landscape Mode
+          </button>
+        )}
       </div>
     </div>
   );

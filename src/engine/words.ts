@@ -1,3 +1,4 @@
+import { secureShuffle } from './crypto';
 import { MOVIES_TV_WORDS } from './moviesPack';
 import { dealSynergyWords } from './synergy';
 import type { BuiltInPackId, PackId } from './types';
@@ -234,8 +235,10 @@ export function getWordPool(packIds: readonly PackId[], customWords: readonly st
 }
 
 /**
- * Deals 25 unique uppercase words from selected packs.
- * Prefers excluding words from `excludeWords` (e.g., previous board during consensus refresh).
+ * Deals 25 unique uppercase words balanced evenly across all selected packs.
+ * When multiple packs are chosen (e.g., Movies & TV + Classic), each pack receives
+ * an equal share of the board (e.g., 12–13 each) and forms its own synergy clusters
+ * so one tag-dense pack can never crowd out the others.
  */
 export function dealWords(
   packIds: readonly PackId[],
@@ -243,7 +246,54 @@ export function dealWords(
   count = 25,
   customWords: readonly string[] = [],
 ): string[] {
-  const pool = getWordPool(packIds, customWords);
-  const customQuota = packIds.includes('custom') ? sanitizeCustomWords(customWords) : [];
-  return dealSynergyWords(pool, excludeWords, count, customQuota);
+  const cleanCustom = packIds.includes('custom') ? sanitizeCustomWords(customWords) : [];
+  const builtIns = packIds.filter((id): id is BuiltInPackId => id !== 'custom' && id in WORD_PACKS);
+
+  const packPools: string[][] = builtIns.map((id) =>
+    Array.from(new Set(WORD_PACKS[id].words.map((w) => w.toUpperCase()))),
+  );
+  if (cleanCustom.length > 0) {
+    packPools.push(cleanCustom);
+  }
+
+  // Single pack (or empty fallback): delegate directly to synergy dealer.
+  if (packPools.length <= 1) {
+    const pool = getWordPool(packIds, customWords);
+    return dealSynergyWords(pool, excludeWords, count, cleanCustom);
+  }
+
+  // Multi-pack balanced quota: distribute slots evenly with randomized remainder.
+  const orderedPools = secureShuffle(packPools);
+  const baseShare = Math.floor(count / orderedPools.length);
+  const remainder = count % orderedPools.length;
+
+  const picked: string[] = [];
+  const excludedBase = excludeWords.map((w) => w.toUpperCase());
+
+  for (let i = 0; i < orderedPools.length; i += 1) {
+    const pool = orderedPools[i]!;
+    const target = Math.min(baseShare + (i < remainder ? 1 : 0), count - picked.length, pool.length);
+    if (target <= 0) continue;
+
+    const alreadyPicked = [...excludedBase, ...picked];
+    const slice = dealSynergyWords(pool, alreadyPicked, target);
+    for (const w of slice) {
+      if (!picked.includes(w) && picked.length < count) {
+        picked.push(w);
+      }
+    }
+  }
+
+  // If a small custom pack couldn't fill its full share, top up evenly from combined pool.
+  if (picked.length < count) {
+    const fullPool = getWordPool(packIds, customWords);
+    const remaining = dealSynergyWords(fullPool, [...excludedBase, ...picked], count - picked.length);
+    for (const w of remaining) {
+      if (!picked.includes(w) && picked.length < count) {
+        picked.push(w);
+      }
+    }
+  }
+
+  return secureShuffle(picked.slice(0, count));
 }
