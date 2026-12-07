@@ -1,5 +1,5 @@
-import { secureShuffle } from './crypto';
 import { MOVIES_TV_WORDS } from './moviesPack';
+import { dealSynergyWords } from './synergy';
 import type { BuiltInPackId, PackId } from './types';
 
 export interface PackInfo {
@@ -10,56 +10,96 @@ export interface PackInfo {
 }
 
 const CLASSIC_WORDS: readonly string[] = [
+  // A–M polysemous & classic hooks
   'ANCHOR', 'APPLE', 'ARCH', 'ATLAS', 'AUTUMN', 'BADGE', 'BALANCE', 'BALLOON',
-  'BAMBOO', 'BANNER', 'BARREL', 'BASIN', 'BASKET', 'BEACON', 'BEAR', 'BELL',
-  'BELT', 'BENCH', 'BERRY', 'BLADE', 'BLANKET', 'BLAZE', 'BLOSSOM', 'BOARD',
-  'BOLT', 'BOND', 'BONFIRE', 'BOOK', 'BOOT', 'BORDER', 'BOTTLE', 'BOULDER',
-  'BOW', 'BRANCH', 'BRASS', 'BREEZE', 'BRICK', 'BRIDGE', 'BROOM', 'BRUSH',
-  'BUBBLE', 'BUCKET', 'BUCKLE', 'BUDGET', 'BUFFALO', 'BUGLE', 'BULB', 'BULLET',
-  'BUNDLE', 'BUNK', 'CABIN', 'CABLE', 'CACTUS', 'CAGE', 'CAKE', 'CALENDAR',
-  'CAMEL', 'CAMP', 'CANAL', 'CANDLE', 'CANNON', 'CANOE', 'CANOPY', 'CANVAS',
-  'CANYON', 'CAPE', 'CAPTAIN', 'CARBON', 'CARD', 'CARGO', 'CARPET', 'CARRIAGE',
-  'CASTLE', 'CEDAR', 'CELLAR', 'CHAIN', 'CHALK', 'CHAMBER', 'CHANNEL', 'CHAPEL',
-  'CHARCOAL', 'CHARM', 'CHART', 'CHEST', 'CHIME', 'CHIMNEY', 'CHISEL', 'CHORD',
-  'CIDER', 'CIRCLE', 'CIRCUIT', 'CITADEL', 'CLAMP', 'CLAW', 'CLAY', 'CLIFF',
-  'CLOAK', 'CLOCK', 'CLOUD', 'CLOVER', 'COACH', 'COAL', 'COAST', 'COBALT',
-  'COBRA', 'COIN', 'COLLAR', 'COLONY', 'COLUMN', 'COMET', 'COMPASS', 'CONCERT',
-  'CONDOR', 'CONDUIT', 'COPPER', 'CORAL', 'CORD', 'CORK', 'CORNER', 'CORRIDOR',
-  'COTTON', 'COUGAR', 'COUNCIL', 'COUNTER', 'COURT', 'COVE', 'CRADLE', 'CRANE',
-  'CRATE', 'CRATER', 'CREEK', 'CREST', 'CRICKET', 'CRIMSON', 'CROWN', 'CRUISE',
-  'CRUMB', 'CRYSTAL', 'CUBE', 'CURTAIN', 'CUSHION', 'DAGGER', 'DAISY', 'DAM',
-  'DART', 'DAWN', 'DECK', 'DECOY', 'DELTA', 'DEN', 'DESERT', 'DESK',
-  'DIAL', 'DIAMOND', 'DICE', 'DOCK', 'DOME', 'DOMINO', 'DOSSIER', 'DOVE',
-  'DRAFT', 'DRAGON', 'DRAIN', 'DRAWER', 'DRIFT', 'DRILL', 'DRUM', 'DUNE',
-  'DUSK', 'DUST', 'EAGLE', 'ECLIPSE', 'EDGE', 'ELBOW', 'ELM', 'EMBER',
-  'EMBLEM', 'EMERALD', 'EMPIRE', 'ENGINE', 'ENVELOPE', 'EPOCH', 'EQUATOR', 'ESCORT',
-  'ESTATE', 'FABLE', 'FABRIC', 'FALCON', 'FAN', 'FANG', 'FARM', 'FEATHER',
-  'FENCE', 'FERN', 'FERRY', 'FIBER', 'FIELD', 'FIGURE', 'FILTER', 'FINCH',
-  'FINGER', 'FJORD', 'FLAG', 'FLAME', 'FLANK', 'FLARE', 'FLASK', 'FLEET',
+  'BAMBOO', 'BANK', 'BANNER', 'BAR', 'BARK', 'BARREL', 'BATTERY', 'BEACON',
+  'BEAR', 'BED', 'BELL', 'BELT', 'BERRY', 'BLADE', 'BLANKET', 'BLAZE',
+  'BLOCK', 'BOARD', 'BOLT', 'BOND', 'BONFIRE', 'BOOK', 'BOOT', 'BORDER',
+  'BOTTLE', 'BOW', 'BOX', 'BRANCH', 'BRASS', 'BREEZE', 'BRICK', 'BRIDGE',
+  'BRUSH', 'BUBBLE', 'BUCKET', 'BUCKLE', 'BUFFALO', 'BUGLE', 'BULB', 'BULLET',
+  'BUNK', 'BUTTON', 'CABIN', 'CABLE', 'CACTUS', 'CAGE', 'CAKE', 'CALENDAR',
+  'CAMP', 'CANAL', 'CANDLE', 'CANNON', 'CANOE', 'CANOPY', 'CANVAS', 'CANYON',
+  'CAP', 'CAPE', 'CAPITAL', 'CAPTAIN', 'CARBON', 'CARD', 'CARGO', 'CARPET',
+  'CAST', 'CASTLE', 'CHAIN', 'CHALK', 'CHAMBER', 'CHANNEL', 'CHAPEL', 'CHARGE',
+  'CHARM', 'CHART', 'CHECK', 'CHEST', 'CHIME', 'CHIMNEY', 'CHIP', 'CHISEL',
+  'CHORD', 'CIRCLE', 'CIRCUIT', 'CLAMP', 'CLAW', 'CLAY', 'CLIFF', 'CLOAK',
+  'CLOCK', 'CLOUD', 'CLOVER', 'CLUB', 'COACH', 'COAL', 'COAST', 'COBRA',
+  'CODE', 'COIN', 'COLD', 'COLLAR', 'COLONY', 'COLUMN', 'COMET', 'COMPASS',
+  'CONCERT', 'COPPER', 'CORAL', 'CORD', 'CORK', 'CORNER', 'COTTON', 'COUNCIL',
+  'COUNTER', 'COURT', 'COVER', 'CRADLE', 'CRANE', 'CRATER', 'CREEK', 'CREST',
+  'CRICKET', 'CROWN', 'CRUISE', 'CRYSTAL', 'CUBE', 'CURTAIN', 'CYCLE', 'DAGGER',
+  'DAISY', 'DAM', 'DANCE', 'DART', 'DATE', 'DAWN', 'DECK', 'DECOY',
+  'DEGREE', 'DELTA', 'DEN', 'DESERT', 'DESK', 'DIAL', 'DIAMOND', 'DICE',
+  'DOCK', 'DOME', 'DOMINO', 'DOSSIER', 'DOVE', 'DRAFT', 'DRAGON', 'DRAIN',
+  'DRESS', 'DRIFT', 'DRILL', 'DROP', 'DRUM', 'DUCK', 'DUNE', 'DUSK',
+  'DUST', 'EAGLE', 'ECLIPSE', 'EDGE', 'ELBOW', 'EMBER', 'EMBLEM', 'EMERALD',
+  'EMPIRE', 'ENGINE', 'ENVELOPE', 'EPOCH', 'EQUATOR', 'ESTATE', 'FABLE', 'FABRIC',
+  'FACE', 'FAIR', 'FALCON', 'FALL', 'FAN', 'FANG', 'FARM', 'FEATHER',
+  'FENCE', 'FERRY', 'FIBER', 'FIELD', 'FIGURE', 'FILE', 'FILTER', 'FINGER',
+  'FIRE', 'FISH', 'FLAG', 'FLAME', 'FLANK', 'FLARE', 'FLASK', 'FLEET',
   'FLINT', 'FLOCK', 'FLOOD', 'FLUTE', 'FOAM', 'FOCUS', 'FOG', 'FOIL',
   'FORGE', 'FORK', 'FORT', 'FOSSIL', 'FOUNTAIN', 'FOX', 'FRAME', 'FROST',
-  'FUNNEL', 'FURNACE', 'FUSE', 'GALE', 'GALLERY', 'GAMBIT', 'GARDEN', 'GARLAND',
-  'GARNET', 'GATE', 'GAUGE', 'GAZE', 'GEAR', 'GEM', 'GEYSER', 'GHOST',
-  'GIANT', 'GLACIER', 'GLADE', 'GLASS', 'GLEAM', 'GLIDER', 'GLOBE', 'GLOVE',
-  'GOGGLES', 'GOLD', 'GORGE', 'GRAIN', 'GRANITE', 'GRAPE', 'GRAVEL', 'GRIFFIN',
-  'GROVE', 'GUARD', 'GUILD', 'GULF', 'HAMMER', 'HAMMOCK', 'HARBOR', 'HARP',
-  'HARVEST', 'HATCH', 'HAWK', 'HAZEL', 'HEARTH', 'HELM', 'HELMET', 'HERALD',
-  'HERON', 'HINGE', 'HIVE', 'HOLLOW', 'HONEY', 'HOOD', 'HOOK', 'HORIZON',
-  'HORN', 'HOUND', 'HOURGLASS', 'HULL', 'HUMMINGBIRD', 'HUT', 'ICEBERG', 'ICON',
-  'IGLOO', 'INDEX', 'INDIGO', 'INGOT', 'INK', 'INLET', 'ISLAND', 'IVORY',
-  'IVY', 'JACKAL', 'JACKET', 'JADE', 'JAR', 'JASPER', 'JAW', 'JET',
-  'JEWEL', 'JIGSAW', 'JOCKEY', 'JOURNAL', 'JUGGLER', 'JUNGLE', 'JUNIPER', 'KEEL',
-  'KETTLE', 'KEY', 'KEYSTONE', 'KILN', 'KINGDOM', 'KITE', 'KNIGHT', 'KNOT',
-  'LABYRINTH', 'LACE', 'LADDER', 'LAGOON', 'LAMP', 'LANCE', 'LANTERN', 'LAPEL',
-  'LARK', 'LASSO', 'LATCH', 'LAVA', 'LAWN', 'LEAF', 'LEAGUE', 'LEDGER',
-  'LENS', 'LEOPARD', 'LEVER', 'LIBRARY', 'LIGHTHOUSE', 'LILAC', 'LIME', 'LINEN',
-  'LINK', 'LION', 'LOCKET', 'LODGE', 'LOOM', 'LOOP', 'LOTUS', 'LOUNGE',
-  'LUTE', 'LYNX', 'MAGNET', 'MAGPIE', 'MAIL', 'MALLET', 'MAMMOTH', 'MANOR',
-  'MANTLE', 'MAPLE', 'MARBLE', 'MARCH', 'MARGIN', 'MARINA', 'MARKER', 'MARKET',
-  'MARSH', 'MASK', 'MAST', 'MATCH', 'MAZE', 'MEADOW', 'MEDAL', 'MERCURY',
-  'MESA', 'METEOR', 'MINT', 'MIRAGE', 'MIRROR', 'MIST', 'MITTEN', 'MOAT',
-  'MONARCH', 'MONK', 'MONOLITH', 'MONSOON', 'MOON', 'MOOSE', 'MORTAR', 'MOSAIC',
-  'MOSS', 'MOTH', 'MOUND', 'MULE', 'MURAL', 'MUSEUM', 'MUSTARD', 'MYTH',
+  'FUEL', 'FUSE', 'GALE', 'GALLERY', 'GAMBIT', 'GARDEN', 'GARNET', 'GATE',
+  'GAUGE', 'GEAR', 'GEM', 'GEYSER', 'GHOST', 'GIANT', 'GLACIER', 'GLASS',
+  'GLIDE', 'GLOBE', 'GLOVE', 'GOLD', 'GORGE', 'GRACE', 'GRAIN', 'GRANITE',
+  'GRAPE', 'GRASS', 'GRAVITY', 'GREEN', 'GRIFFIN', 'GROUND', 'GUARD', 'GUILD',
+  'GULF', 'HAMMER', 'HARBOR', 'HARP', 'HARVEST', 'HATCH', 'HAWK', 'HEART',
+  'HELMET', 'HERALD', 'HINGE', 'HIVE', 'HOLLOW', 'HONEY', 'HOOD', 'HOOK',
+  'HORIZON', 'HORN', 'HOUND', 'HOURGLASS', 'HULL', 'ICE', 'ICON', 'IGLOO',
+  'INDEX', 'INK', 'IRON', 'ISLAND', 'IVORY', 'JACK', 'JADE', 'JAM',
+  'JAR', 'JAW', 'JET', 'JEWEL', 'JIGSAW', 'JOCKEY', 'JOURNAL', 'JUGGLER',
+  'JUNGLE', 'KEEL', 'KEY', 'KING', 'KITE', 'KNIGHT', 'KNOT', 'LABYRINTH',
+  'LACE', 'LADDER', 'LAGOON', 'LAMP', 'LANCE', 'LANTERN', 'LAP', 'LASSO',
+  'LATCH', 'LAVA', 'LEAF', 'LEAGUE', 'LEDGER', 'LEMON', 'LENS', 'LEOPARD',
+  'LEVER', 'LIBRARY', 'LIGHT', 'LIGHTHOUSE', 'LIME', 'LINE', 'LINK', 'LION',
+  'LOCK', 'LOCKET', 'LODGE', 'LOG', 'LOOM', 'LOOP', 'LOTUS', 'LOUNGE',
+  'LUCK', 'LUTE', 'LYNX', 'MAGNET', 'MAIL', 'MALLET', 'MAMMOTH', 'MANOR',
+  'MANTLE', 'MAPLE', 'MARBLE', 'MARCH', 'MARGIN', 'MARINA', 'MARKET', 'MARSH',
+  'MASK', 'MASS', 'MAST', 'MATCH', 'MAZE', 'MEADOW', 'MEDAL', 'MERCURY',
+  'METEOR', 'MINE', 'MINT', 'MIRAGE', 'MIRROR', 'MIST', 'MOAT', 'MODEL',
+  'MOLE', 'MONARCH', 'MONK', 'MONSOON', 'MOON', 'MORTAR', 'MOSAIC', 'MOSS',
+  'MOTH', 'MOUNT', 'MOUSE', 'MUG', 'MUSEUM', 'MYTH',
+  // N–Z polysemous & classic hooks
+  'NAIL', 'NEBULA', 'NEEDLE', 'NET', 'NETWORK', 'NEXUS', 'NIGHT', 'NINJA',
+  'NOBLE', 'NODE', 'NOMAD', 'NOTE', 'NOVEL', 'OASIS', 'OBELISK', 'OCEAN',
+  'OCTAVE', 'OIL', 'OLIVE', 'OMEN', 'OPAL', 'OPERA', 'ORANGE', 'ORBIT',
+  'ORCHARD', 'ORGAN', 'OUTLAW', 'OUTPOST', 'OWL', 'PADDLE', 'PALACE', 'PALETTE',
+  'PALM', 'PAN', 'PANORAMA', 'PAPER', 'PARACHUTE', 'PARADOX', 'PARK', 'PASS',
+  'PASSPORT', 'PATCH', 'PATROL', 'PATTERN', 'PEAK', 'PEARL', 'PEBBLE', 'PENDULUM',
+  'PENNANT', 'PEPPER', 'PHANTOM', 'PHOENIX', 'PIANO', 'PIE', 'PILLAR', 'PILOT',
+  'PIN', 'PINE', 'PIPE', 'PIRATE', 'PISTON', 'PITCH', 'PIVOT', 'PLANE',
+  'PLANET', 'PLATE', 'PLAY', 'PLAZA', 'PLEDGE', 'PLOT', 'PLUME', 'POCKET',
+  'POINT', 'POISON', 'POLE', 'POOL', 'PORT', 'PORTAL', 'PORTRAIT', 'POST',
+  'POTION', 'POUND', 'POWDER', 'PRAIRIE', 'PRESS', 'PRINCE', 'PRISM', 'PRIZE',
+  'PROPHET', 'PULSE', 'PUMPKIN', 'PUPIL', 'PUZZLE', 'PYRAMID', 'QUARRY', 'QUARTZ',
+  'QUEEN', 'QUEST', 'QUIVER', 'RABBIT', 'RACKET', 'RADAR', 'RAFT', 'RAIN',
+  'RAVEN', 'RAY', 'RAZOR', 'REALM', 'REBEL', 'REEF', 'RELIC', 'RIBBON',
+  'RIDDLE', 'RIDGE', 'RING', 'RIPPLE', 'RIVAL', 'RIVER', 'ROBIN', 'ROBOT',
+  'ROCK', 'ROCKET', 'ROOT', 'ROSE', 'ROTOR', 'ROUND', 'ROW', 'RULER',
+  'RUNE', 'SABER', 'SADDLE', 'SAFARI', 'SAIL', 'SALOON', 'SALT', 'SANCTUARY',
+  'SAND', 'SAPPHIRE', 'SATURN', 'SCALE', 'SCEPTER', 'SCHOLAR', 'SCHOOL', 'SCORPION',
+  'SCOUT', 'SCREEN', 'SCROLL', 'SEAL', 'SENTINEL', 'SERPENT', 'SHADOW', 'SHARD',
+  'SHARK', 'SHELL', 'SHIELD', 'SHIP', 'SHORE', 'SHOT', 'SHRINE', 'SIGNAL',
+  'SILK', 'SILVER', 'SINK', 'SIREN', 'SKETCH', 'SKULL', 'SKY', 'SLATE',
+  'SLEIGH', 'SLIP', 'SMOKE', 'SNARE', 'SNOW', 'SOLAR', 'SONAR', 'SOUL',
+  'SOUND', 'SPACE', 'SPARK', 'SPEAR', 'SPECTER', 'SPELL', 'SPHERE', 'SPHINX',
+  'SPIDER', 'SPIKE', 'SPINE', 'SPIRIT', 'SPOT', 'SPRING', 'SPUR', 'SPY',
+  'SQUARE', 'STAGE', 'STAMP', 'STAR', 'STATE', 'STATUE', 'STEAM', 'STEEL',
+  'STEM', 'STICK', 'STOCK', 'STONE', 'STORM', 'STRAND', 'STRAW', 'STREAM',
+  'STRIKE', 'STRING', 'SUB', 'SUIT', 'SUMMIT', 'SUN', 'SUNDIAL', 'SURGE',
+  'SWAN', 'SWARM', 'SWING', 'SWITCH', 'SWORD', 'SYMBOL', 'TABLE', 'TABLET',
+  'TAG', 'TAIL', 'TALON', 'TANGO', 'TAP', 'TAPESTRY', 'TARGET', 'TAVERN',
+  'TEMPEST', 'TEMPLE', 'TENT', 'THORN', 'THREAD', 'THRONE', 'THUNDER', 'TICK',
+  'TIDE', 'TIE', 'TIGER', 'TIMBER', 'TIME', 'TITAN', 'TOKEN', 'TOMB',
+  'TOOTH', 'TORCH', 'TORNADO', 'TOTEM', 'TOWER', 'TRACK', 'TRAIL', 'TRAIN',
+  'TRAP', 'TREASURE', 'TREATY', 'TRENCH', 'TRIDENT', 'TRIGGER', 'TRIP', 'TROPHY',
+  'TRUMPET', 'TRUNK', 'TUBE', 'TUNNEL', 'TURRET', 'TUSK', 'TWILIGHT', 'TYPHOON',
+  'UMBRELLA', 'UNICORN', 'VALLEY', 'VAMPIRE', 'VAULT', 'VELVET', 'VENOM', 'VESSEL',
+  'VIKING', 'VINE', 'VIPER', 'VISOR', 'VOLCANO', 'VORTEX', 'VOYAGE', 'VULTURE',
+  'WAGON', 'WAKE', 'WALL', 'WARDEN', 'WATCH', 'WATER', 'WAVE', 'WEB',
+  'WEDGE', 'WELL', 'WHALE', 'WHEEL', 'WHIP', 'WHISPER', 'WILLOW', 'WIND',
+  'WING', 'WITCH', 'WIZARD', 'WOLF', 'WREATH', 'WRENCH', 'YACHT', 'YARD',
+  'ZEPHYR', 'ZODIAC',
 ];
 
 const TECH_WORDS: readonly string[] = [
@@ -204,29 +244,6 @@ export function dealWords(
   customWords: readonly string[] = [],
 ): string[] {
   const pool = getWordPool(packIds, customWords);
-  const excluded = new Set(excludeWords.map((w) => w.toUpperCase()));
-  const fresh = pool.filter((word) => !excluded.has(word));
-
-  // Guarantee the group's custom words actually show up when mixed with big packs.
-  const hasCustom = packIds.includes('custom');
-  const hasOthers = packIds.some((id) => id !== 'custom');
-  if (hasCustom && hasOthers) {
-    const customSet = new Set(sanitizeCustomWords(customWords));
-    const customFresh = secureShuffle(fresh.filter((w) => customSet.has(w)));
-    const quota = Math.min(customFresh.length, 10);
-    const picked = customFresh.slice(0, quota);
-    const rest = secureShuffle(fresh.filter((w) => !picked.includes(w)));
-    const combined = [...picked, ...rest].slice(0, count);
-    if (combined.length >= count) {
-      return secureShuffle(combined);
-    }
-  }
-
-  if (fresh.length >= count) {
-    return secureShuffle(fresh).slice(0, count);
-  }
-
-  const remainder = pool.filter((word) => excluded.has(word));
-  const combined = [...secureShuffle(fresh), ...secureShuffle(remainder)];
-  return combined.slice(0, count);
+  const customQuota = packIds.includes('custom') ? sanitizeCustomWords(customWords) : [];
+  return dealSynergyWords(pool, excludeWords, count, customQuota);
 }

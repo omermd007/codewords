@@ -1,4 +1,5 @@
-import { generateRandomId, pickStartingTeam, secureShuffle } from './crypto';
+import { generateRandomId, pickStartingTeam } from './crypto';
+import { assignSynergyKeycard } from './synergy';
 import type {
   CardColor,
   ClueEntry,
@@ -129,17 +130,8 @@ export function createBoard(
   customWords: readonly string[] = [],
 ): GeneratedBoard {
   const startingTeam = forcedStartingTeam ?? pickStartingTeam();
-  const secondTeam: Team = startingTeam === 'red' ? 'blue' : 'red';
-
-  const colors: CardColor[] = [
-    ...Array<CardColor>(9).fill(startingTeam),
-    ...Array<CardColor>(8).fill(secondTeam),
-    ...Array<CardColor>(7).fill('neutral'),
-    'assassin',
-  ];
-
-  const keycard = secureShuffle(colors);
   const words = dealWords(packIds, excludeWords, BOARD_SIZE, customWords);
+  const keycard = assignSynergyKeycard(words, startingTeam);
 
   return {
     words,
