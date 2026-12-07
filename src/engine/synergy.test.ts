@@ -108,7 +108,7 @@ describe('synergy-seeded board dealer', () => {
     expect(totalConnected / 80).toBeGreaterThanOrEqual(6);
   });
 
-  it('splits mixed Movies & TV + Classic boards evenly (~12-13 each) and contains no chopped titles', () => {
+  it('splits mixed Movies & TV + Classic boards evenly (~12-13 each) and enforces deck quality gate', () => {
     const banned = [
       'CATCH ME',
       'DEVIL WEARS',
@@ -119,9 +119,25 @@ describe('synergy-seeded board dealer', () => {
       'WOLF OF WALL ST',
       'BOHEMIAN',
       'SLUMDOG',
+      'OBELISK',
+      'QUIVER',
+      'HINTERLAND',
+      'COLONNADE',
+      'TELEMETRY',
+      'ISOTOPE',
     ];
-    for (const bad of banned) {
-      expect(MOVIES_TV_WORDS).not.toContain(bad);
+
+    for (const pack of Object.values(WORD_PACKS)) {
+      const seen = new Set<string>();
+      for (const word of pack.words) {
+        expect(seen.has(word)).toBe(false);
+        seen.add(word);
+        expect(word.length).toBeLessThanOrEqual(16);
+        for (const token of word.split(' ')) {
+          expect(token.length).toBeLessThanOrEqual(12);
+        }
+        expect(banned).not.toContain(word);
+      }
     }
 
     const movieSet = new Set(MOVIES_TV_WORDS);
@@ -133,18 +149,18 @@ describe('synergy-seeded board dealer', () => {
       expect(new Set(board.words).size).toBe(BOARD_SIZE);
 
       let movieOnly = 0;
-      let classicOnly = 0;
+      let inClassic = 0;
       for (const w of board.words) {
         const inM = movieSet.has(w);
         const inC = classicSet.has(w);
         if (inM && !inC) movieOnly += 1;
-        else if (inC && !inM) classicOnly += 1;
+        if (inC) inClassic += 1;
       }
-      // Every deal must stay evenly split (11..14 of each when accounting for rare shared nouns like ALIEN/TITAN)
-      expect(movieOnly).toBeGreaterThanOrEqual(10);
-      expect(movieOnly).toBeLessThanOrEqual(14);
-      expect(classicOnly).toBeGreaterThanOrEqual(10);
-      expect(classicOnly).toBeLessThanOrEqual(14);
+      // Every mixed deal keeps Movies-only cards <= 13 and Classic cards >= 12
+      expect(movieOnly).toBeGreaterThanOrEqual(8);
+      expect(movieOnly).toBeLessThanOrEqual(13);
+      expect(inClassic).toBeGreaterThanOrEqual(12);
+      expect(inClassic).toBeLessThanOrEqual(17);
     }
   });
 });

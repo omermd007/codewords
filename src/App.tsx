@@ -7,6 +7,7 @@ import { useHashRoute } from './hooks/useHashRoute';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { HomePage } from './pages/HomePage';
 import { RoomPage } from './pages/RoomPage';
+import { SoloSandboxPage } from './pages/SoloSandboxPage';
 import { getRoomTransport } from './transport';
 
 const NAME_STORAGE_KEY = 'codeword_display_name';
@@ -30,12 +31,13 @@ function readSavedName(): string {
 
 export function App() {
   const transport = useMemo(() => getRoomTransport(), []);
-  const { route, goHome, goRoom } = useHashRoute();
+  const { route, goHome, goRoom, goSolo } = useHashRoute();
   const pwa = usePwaInstall();
   useGlobalButtonSounds();
 
   const [savedName, setSavedName] = useState<string>(readSavedName);
   const [savedAvatar, setSavedAvatar] = useState<string | null>(readSavedAvatar);
+  const [soloPacks, setSoloPacks] = useState<PackId[]>(['pop_culture', 'classic']);
   const [installModalOpen, setInstallModalOpen] = useState(false);
 
   const persistAvatar = useCallback((avatar: string) => {
@@ -70,6 +72,12 @@ export function App() {
     goRoom(code);
   };
 
+  const handleStartSolo = (name: string, packIds: PackId[]) => {
+    if (name.trim()) persistName(name.trim());
+    setSoloPacks(packIds.length > 0 ? packIds : ['pop_culture', 'classic']);
+    goSolo();
+  };
+
   return (
     <div className="app-shell">
       {route.page === 'home' ? (
@@ -82,6 +90,14 @@ export function App() {
           onOpenInstall={() => setInstallModalOpen(true)}
           onCreateRoom={handleCreateRoom}
           onJoinRoom={handleJoinRoom}
+          onStartSolo={handleStartSolo}
+        />
+      ) : route.page === 'solo' ? (
+        <SoloSandboxPage
+          initialPacks={soloPacks}
+          playerName={savedName}
+          playerAvatar={savedAvatar}
+          onExitHome={goHome}
         />
       ) : (
         <RoomPage

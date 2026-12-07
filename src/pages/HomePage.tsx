@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Download, KeyRound, PlusCircle, Radio, Volume2, VolumeX, Wifi } from 'lucide-react';
+import { Download, FlaskConical, KeyRound, PlusCircle, Radio, Volume2, VolumeX, Wifi } from 'lucide-react';
 import { useSfxMuted } from '../audio/useSfx';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { StageBackground } from '../components/StageBackground';
@@ -18,6 +18,7 @@ interface HomePageProps {
   onOpenInstall: () => void;
   onCreateRoom: (name: string, packIds: PackId[]) => Promise<void>;
   onJoinRoom: (code: string, name: string) => Promise<void>;
+  onStartSolo: (name: string, packIds: PackId[]) => void;
 }
 
 export function HomePage({
@@ -29,6 +30,7 @@ export function HomePage({
   onOpenInstall,
   onCreateRoom,
   onJoinRoom,
+  onStartSolo,
 }: HomePageProps) {
   const [name, setName] = useState(defaultName);
   const [joinCode, setJoinCode] = useState('');
@@ -206,6 +208,16 @@ export function HomePage({
               <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
                 <PlusCircle size={18} aria-hidden="true" />
                 {busyAction === 'create' ? 'Creating…' : 'CREATE ROOM'}
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={busy}
+                onClick={() => onStartSolo(name.trim() || 'Agent', selectedPacks)}
+              >
+                <FlaskConical size={15} aria-hidden="true" />
+                Solo Test Mode (No Players Needed)
               </button>
             </form>
           </section>

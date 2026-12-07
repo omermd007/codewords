@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { validateRoomCode } from '../engine/rules';
 
-export type AppRoute = { page: 'home' } | { page: 'room'; code: string };
+export type AppRoute = { page: 'home' } | { page: 'room'; code: string } | { page: 'solo' };
 
 function parseHash(hash: string): AppRoute {
   const cleaned = hash.replace(/^#\/?/, '').trim();
+  if (/^solo$/i.test(cleaned)) {
+    return { page: 'solo' };
+  }
   const match = /^room\/([A-Za-z0-9]+)$/i.exec(cleaned);
   if (match && match[1]) {
     const validated = validateRoomCode(match[1]);
@@ -24,6 +27,7 @@ export function useHashRoute(): {
   route: AppRoute;
   goHome: () => void;
   goRoom: (code: string) => void;
+  goSolo: () => void;
 } {
   const [route, setRoute] = useState<AppRoute>(() => parseHash(window.location.hash));
 
@@ -46,5 +50,10 @@ export function useHashRoute(): {
     setRoute({ page: 'room', code: upper });
   }, []);
 
-  return { route, goHome, goRoom };
+  const goSolo = useCallback(() => {
+    window.location.hash = '#/solo';
+    setRoute({ page: 'solo' });
+  }, []);
+
+  return { route, goHome, goRoom, goSolo };
 }

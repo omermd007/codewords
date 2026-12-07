@@ -3839,3 +3839,100 @@ code {
   color: #64748b;
   font-weight: 700;
 }
+
+/* =========================================================
+   SOLO TEST SANDBOX CONTROLLER
+   ========================================================= */
+.solo-dock {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  right: calc(var(--rail-w, 40px) + max(12px, env(safe-area-inset-right)));
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.solo-dock-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(11, 22, 38, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.solo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.solo-chip-brand {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.solo-chip-deal {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: rgba(125, 211, 252, 0.5);
+  color: #ffffff;
+}
+
+.solo-chip[data-active='true'] {
+  background: #ffffff;
+  color: var(--ink);
+  border-color: var(--gold);
+}
+
+.solo-chip[data-current='true'][data-team='blue'] {
+  border-color: #5cc2ff;
+}
+
+.solo-chip[data-current='true'][data-team='red'] {
+  border-color: #ff7f61;
+}
+
+.solo-dock-packs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(11, 22, 38, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.solo-pack-pill {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.solo-pack-pill[data-selected='true'] {
+  background: var(--gold);
+  border-color: #ffffff;
+  color: var(--gold-ink);
+}
