@@ -105,14 +105,11 @@ export function WordCard({
   const isMulti = word.includes(' ');
   // Split multi-word cards into two balanced lines (e.g. "FAST & / FURIOUS").
   const lines = isMulti ? splitBalanced(word) : [word];
-  const longestLine = lines.reduce((max, l) => Math.max(max, l.length), 0);
-  const lenStyle = { '--len': longestLine, '--full': word.length } as CSSProperties;
 
   return (
     <button
       type="button"
       className="word-card"
-      style={lenStyle}
       data-revealed={isRevealed}
       data-flipping={flipping}
       data-color={revealedColor ?? undefined}

@@ -251,6 +251,12 @@ export function GameBoardView({
     setCountIdx((prev) => (prev + delta + COUNT_SEQUENCE.length) % COUNT_SEQUENCE.length);
   };
 
+  const unlimitedIdx = COUNT_SEQUENCE.indexOf(UNLIMITED_GUESSES);
+  const isUnlimitedSelected = clueCount === UNLIMITED_GUESSES;
+  const toggleUnlimited = () => {
+    setCountIdx((prev) => (prev === unlimitedIdx ? 1 : unlimitedIdx));
+  };
+
   const handleCardSelect = (index: number) => {
     if (!canGuess || pendingGuess) return;
     // Second tap on the already-selected card flips it.
@@ -397,6 +403,17 @@ export function GameBoardView({
           </button>
         </span>
         <button
+          type="button"
+          className="inf-btn"
+          data-active={isUnlimitedSelected}
+          aria-pressed={isUnlimitedSelected}
+          onClick={toggleUnlimited}
+          title="Infinite selection mode — operatives can flip any number of cards"
+          aria-label="Infinite guesses mode"
+        >
+          ∞
+        </button>
+        <button
           type="submit"
           className={`btn ${turnTeam === 'red' ? 'btn-red' : 'btn-blue'} btn-sm`}
           disabled={busy || !clueWord.trim()}
@@ -420,12 +437,17 @@ export function GameBoardView({
         <span className="clue-num" data-team={activeClue.team}>
           {formatClueCount(activeClue.count)}
         </span>
-        {total > 0 && total <= 10 && (
-          <span className="clue-pips" aria-label={`${meta.guessesRemaining} guesses left`}>
-            {Array.from({ length: total }, (_, i) => (
-              <span key={i} className="clue-pip" data-used={i < used} />
-            ))}
-          </span>
+        {meta.guessesRemaining === UNLIMITED_GUESSES ? (
+          <span className="clue-unlimited-tag">UNLIMITED</span>
+        ) : (
+          total > 0 &&
+          total <= 10 && (
+            <span className="clue-pips" aria-label={`${meta.guessesRemaining} guesses left`}>
+              {Array.from({ length: total }, (_, i) => (
+                <span key={i} className="clue-pip" data-used={i < used} />
+              ))}
+            </span>
+          )
         )}
       </>
     );
@@ -484,50 +506,53 @@ export function GameBoardView({
           <h1 key={`${turnKey}:${meta.phase}:${meta.status}`}>{banner}</h1>
         </div>
 
-        <div className="gs-top-right">
+        <div className="gs-top-spacer" aria-hidden="true" />
+      </header>
+
+      {/* Vertical top-right action rail */}
+      <aside className="gs-rail" aria-label="Game controls">
+        <button
+          type="button"
+          className="round-btn"
+          data-variant="light"
+          data-sfx="none"
+          onClick={toggleMuted}
+          aria-pressed={muted}
+          aria-label={muted ? 'Turn sound on' : 'Mute sound'}
+          title={muted ? 'Sound off' : 'Sound on'}
+        >
+          {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
+        {isSpymaster && !isFinished && (
           <button
             type="button"
             className="round-btn"
             data-variant="light"
-            data-sfx="none"
-            onClick={toggleMuted}
-            aria-pressed={muted}
-            aria-label={muted ? 'Turn sound on' : 'Mute sound'}
-            title={muted ? 'Sound off' : 'Sound on'}
+            onClick={() => setPeekShield((p) => !p)}
+            aria-pressed={peekShield}
+            aria-label={peekShield ? 'Show keycard colors' : 'Hide keycard colors (peek shield)'}
+            title={peekShield ? 'Show keycard' : 'Peek shield'}
           >
-            {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+            {peekShield ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
           </button>
-          {isSpymaster && !isFinished && (
-            <button
-              type="button"
-              className="round-btn"
-              data-variant="light"
-              onClick={() => setPeekShield((p) => !p)}
-              aria-pressed={peekShield}
-              aria-label={peekShield ? 'Show keycard colors' : 'Hide keycard colors (peek shield)'}
-              title={peekShield ? 'Show keycard' : 'Peek shield'}
-            >
-              {peekShield ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
-            </button>
-          )}
-          {!isFinished && (
-            <button
-              type="button"
-              className="round-btn"
-              data-variant="gold"
-              onClick={onOpenReroll}
-              disabled={busy || Boolean(rerollRequest)}
-              aria-label="Request new words (both Spymasters must agree)"
-              title="Refresh words"
-            >
-              <RefreshCw aria-hidden="true" />
-            </button>
-          )}
-          <button type="button" className="round-btn" onClick={onLeave} aria-label="Leave room" title="Leave">
-            <X aria-hidden="true" />
+        )}
+        {!isFinished && (
+          <button
+            type="button"
+            className="round-btn"
+            data-variant="gold"
+            onClick={onOpenReroll}
+            disabled={busy || Boolean(rerollRequest)}
+            aria-label="Request new words (both Spymasters must agree)"
+            title="Refresh words"
+          >
+            <RefreshCw aria-hidden="true" />
           </button>
-        </div>
-      </header>
+        )}
+        <button type="button" className="round-btn" onClick={onLeave} aria-label="Leave room" title="Leave">
+          <X aria-hidden="true" />
+        </button>
+      </aside>
 
       {/* Main: teams + board */}
       <div className="gs-main">

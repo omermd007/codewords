@@ -876,16 +876,17 @@ code {
    GAME SCREEN (landscape-first)
    ========================================================= */
 .gs {
-  --side-w: clamp(104px, 17vw, 250px);
-  --top-h: clamp(38px, 10vh, 64px);
+  --side-w: clamp(72px, 10.5vw, 142px);
+  --top-h: clamp(26px, 6.8vh, 40px);
+  --rail-w: clamp(32px, 4.4vw, 44px);
   position: relative;
   height: 100dvh;
   width: 100%;
   display: grid;
   grid-template-rows: var(--top-h) minmax(0, 1fr) auto;
-  gap: clamp(4px, 1.4vh, 14px);
-  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-    max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  gap: clamp(3px, 1vh, 8px);
+  padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   overflow: hidden;
   isolation: isolate;
   user-select: none;
@@ -916,14 +917,15 @@ code {
   }
 }
 
-/* Corner spymaster figures */
+/* Corner spymaster figures (compact so the board stays large) */
 .gs-figure {
   position: absolute;
   bottom: 0;
-  height: min(54dvh, 480px);
+  height: min(28dvh, 195px);
   aspect-ratio: 3 / 4;
   z-index: -1;
   pointer-events: none;
+  opacity: 0.78;
   transition: opacity 0.6s ease, filter 0.6s ease, transform 0.6s ease;
 }
 
@@ -937,65 +939,83 @@ code {
 }
 
 .gs-figure[data-side='left'] {
-  left: max(-2vw, -20px);
+  left: -4px;
 }
 
 .gs-figure[data-side='right'] {
-  right: max(-2vw, -20px);
+  right: calc(var(--rail-w) - 2px);
 }
 
 .gs-figure[data-active='false'] {
-  opacity: 0.45;
-  filter: saturate(0.5) brightness(0.8);
+  opacity: 0.35;
+  filter: saturate(0.45) brightness(0.8);
   transform: translateY(6%);
 }
 
-/* Top bar */
+/* Minimal top bar */
 .gs-top {
   display: grid;
-  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w);
+  grid-template-columns: auto minmax(0, 1fr) var(--rail-w);
   align-items: center;
-  gap: clamp(6px, 1.4vw, 18px);
+  gap: clamp(6px, 1vw, 12px);
   min-height: 0;
 }
 
-.gs-top-left,
-.gs-top-right {
+.gs-top-left {
   display: flex;
   align-items: center;
-  gap: clamp(5px, 1vw, 10px);
+  gap: clamp(4px, 0.8vw, 8px);
 }
 
-.gs-top-right {
-  justify-content: flex-end;
+.gs-top-left .round-btn {
+  --size: clamp(26px, 6.4vh, 36px);
+  border-width: 2px;
+}
+
+.gs-top-spacer {
+  width: var(--rail-w);
+}
+
+/* Vertical top-right action rail */
+.gs-rail {
+  position: absolute;
+  top: max(5px, env(safe-area-inset-top));
+  right: max(6px, env(safe-area-inset-right));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1.1vh, 8px);
+}
+
+.gs-rail .round-btn {
+  --size: clamp(28px, 7.6vh, 40px);
+  border-width: 2px;
 }
 
 .gs-code {
   font-family: var(--font-display);
-  font-size: clamp(0.72rem, 2.2vh, 0.95rem);
+  font-size: clamp(0.66rem, 2vh, 0.88rem);
   letter-spacing: 0.14em;
   color: #fff;
   background: rgba(0, 0, 0, 0.28);
   border: 2px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: 2px 8px;
   white-space: nowrap;
 }
 
 .gs-banner {
   justify-self: center;
-  align-self: stretch;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: min(100%, 320px);
   max-width: 100%;
-  padding: 0 clamp(14px, 3vw, 40px);
-  background: linear-gradient(180deg, #ffffff 0%, #e8eff6 100%);
-  border: 3px solid #ffffff;
-  border-radius: 0 0 26px 26px;
-  margin-top: calc(-1 * max(6px, env(safe-area-inset-top)));
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), 0 10px 22px rgba(0, 0, 0, 0.25);
+  padding: 2px clamp(12px, 2.2vw, 24px);
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.14), 0 6px 14px rgba(0, 0, 0, 0.2);
   position: relative;
 }
 
@@ -1003,8 +1023,8 @@ code {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(0.95rem, 2.2vh + 1.1vw, 2.2rem);
-  letter-spacing: 0.03em;
+  font-size: clamp(0.76rem, 2.8vh, 1.18rem);
+  letter-spacing: 0.04em;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -1027,11 +1047,11 @@ code {
   }
 }
 
-/* Main row */
+/* Main row: blue side + full-bleed 5x5 board + red side + vertical control rail */
 .gs-main {
   display: grid;
-  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w);
-  gap: clamp(6px, 1.4vw, 18px);
+  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w) var(--rail-w);
+  gap: clamp(4px, 0.8vw, 12px);
   min-height: 0;
 }
 
@@ -1284,13 +1304,12 @@ code {
 }
 
 .gs-board {
-  --ratio: 1.9;
-  width: min(100cqw, calc(100cqh * var(--ratio)));
-  height: min(100cqh, calc(100cqw / var(--ratio)));
+  width: 100%;
+  height: 100%;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: repeat(5, minmax(0, 1fr));
-  gap: clamp(3px, 1.6cqh, 11px);
+  gap: clamp(4px, 1.1cqh, 9px);
   perspective: 1600px;
 }
 
@@ -1398,15 +1417,17 @@ code {
 }
 
 .wc-word {
-  --wf: min(36cqh, calc(110cqw / max(var(--len, 6), 5)), 26px);
   font-family: var(--font-sans);
   font-weight: 900;
-  font-size: var(--wf);
-  letter-spacing: 0.02em;
+  font-size: clamp(10px, min(28cqh, 11.4cqw), 19px);
+  letter-spacing: 0.015em;
   color: var(--ink);
   text-transform: uppercase;
   white-space: nowrap;
-  line-height: 1.05;
+  line-height: 1.08;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Spymaster keycard tints */
@@ -1616,7 +1637,7 @@ code {
   color: #ffffff;
   font-family: var(--font-sans);
   font-weight: 900;
-  font-size: max(7px, calc(min(27cqh, calc(96cqw / max(var(--len, 6), 5)), 24px) * 0.62));
+  font-size: clamp(8px, min(18cqh, 9.5cqw), 13px);
   letter-spacing: 0.04em;
   white-space: nowrap;
   overflow: hidden;
@@ -1786,8 +1807,8 @@ code {
    ========================================================= */
 .gs-bottom {
   display: grid;
-  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w);
-  gap: clamp(6px, 1.4vw, 18px);
+  grid-template-columns: var(--side-w) minmax(0, 1fr) var(--side-w) var(--rail-w);
+  gap: clamp(4px, 0.8vw, 12px);
   align-items: center;
   min-height: 0;
 }
@@ -1796,7 +1817,7 @@ code {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(6px, 1.2vw, 14px);
+  gap: clamp(6px, 1vw, 12px);
   min-width: 0;
 }
 
@@ -1804,18 +1825,54 @@ code {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 620px;
-  min-height: clamp(38px, 10.5vh, 66px);
+  max-width: 720px;
+  min-height: clamp(34px, 9vh, 54px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(6px, 1.2vw, 14px);
-  padding: 4px clamp(14px, 2.6vw, 30px);
+  gap: clamp(6px, 1vw, 12px);
+  padding: 3px clamp(12px, 2vw, 24px);
   border-radius: 999px;
   background: linear-gradient(180deg, #ffffff 0%, #e4edf5 100%);
-  border: 3px solid #ffffff;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), 0 12px 24px rgba(0, 0, 0, 0.28);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 10px 20px rgba(0, 0, 0, 0.25);
   animation: bubble-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.inf-btn {
+  height: clamp(28px, 7vh, 38px);
+  min-width: clamp(30px, 7vh, 40px);
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  background: #eef3f8;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4.4vh, 1.5rem);
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.inf-btn[data-active='true'] {
+  background: var(--gold);
+  border-color: var(--gold-deep);
+  color: var(--gold-ink);
+  box-shadow: 0 2px 0 var(--gold-deep);
+  transform: scale(1.06);
+}
+
+.clue-unlimited-tag {
+  font-family: var(--font-display);
+  font-size: clamp(0.62rem, 2.2vh, 0.84rem);
+  letter-spacing: 0.08em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  white-space: nowrap;
 }
 
 .clue-bubble::before {
@@ -2403,6 +2460,18 @@ code {
     font-size: 0.9rem;
   }
 
+  .gs-rail {
+    position: static;
+    flex-direction: row;
+    justify-content: flex-end;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .gs-top-spacer {
+    display: none;
+  }
+
   .gs-main {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto minmax(0, 1fr);
@@ -2470,7 +2539,7 @@ code {
   }
 
   .gs-figure {
-    height: 62dvh;
+    height: 26dvh;
   }
 }
 
@@ -2681,11 +2750,9 @@ code {
 }
 
 .word-card[data-multi='true'] .wc-word {
-  --wf: min(26cqh, calc(108cqw / max(var(--len, 6), 5)), 22px);
   white-space: nowrap;
-  line-height: 1.08;
+  line-height: 1.06;
   text-align: center;
-  padding: 0 3px;
 }
 
 /* Avatar picker */
